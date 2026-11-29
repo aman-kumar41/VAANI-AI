@@ -1,0 +1,233 @@
+.upcoming-appointments-card {
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-height: 280px;
+}
+
+.app-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.app-icon-badge {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: rgba(99, 102, 241, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.app-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #F8FAFC;
+  letter-spacing: -0.01em;
+}
+
+.app-subtitle {
+  margin: 2px 0 0 0;
+  font-size: 0.78rem;
+  color: #94A3B8;
+}
+
+.app-refresh-btn {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #CBD5E1;
+  border-radius: 8px;
+  padding: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.app-refresh-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFF;
+}
+
+.app-content-area {
+  flex: 1;
+}
+
+.app-loading-state,
+.app-empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 140px;
+  color: #94A3B8;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.app-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-item-card {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(30, 41, 59, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+.app-item-card:hover {
+  background: rgba(30, 41, 59, 0.75);
+}
+
+.app-item-card.cancelled-card {
+  opacity: 0.6;
+}
+
+.app-item-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.app-item-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.app-provider-name {
+  font-weight: 600;
+  font-size: 0.92rem;
+  color: #F1F5F9;
+}
+
+.app-service-name {
+  font-size: 0.82rem;
+  color: #CBD5E1;
+}
+
+.app-time-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.78rem;
+  color: #94A3B8;
+}
+
+.app-notes-snippet {
+  font-size: 0.74rem;
+  font-style: italic;
+  color: #818CF8;
+}
+
+.app-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.app-status-badge.scheduled {
+  background: rgba(34, 197, 94, 0.15);
+  color: #4ADE80;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.app-status-badge.cancelled {
+  background: rgba(239, 68, 68, 0.15);
+  color: #F87171;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.app-status-badge.completed {
+  background: rgba(59, 130, 246, 0.15);
+  color: #60A5FA;
+  border: 1px solid rgba(59, 130, 246, 0.3);
+}
+
+.app-cancel-btn {
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #FCA5A5;
+  border-radius: 6px;
+  padding: 5px 10px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+  white-space: nowrap;
+}
+
+.app-cancel-btn:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.25);
+  color: #FFF;
+}
+
+.app-footer-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  color: #A5B4FC;
+  background: rgba(99, 102, 241, 0.08);
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px dashed rgba(99, 102, 241, 0.25);
+  margin-top: 4px;
+}
+
+@media (max-width: 480px) {
+  .upcoming-appointments-card {
+    padding: 14px 10px;
+    max-width: 100%;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .app-header-row {
+    gap: 8px;
+  }
+
+  .app-item-card {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .app-item-main {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .app-provider-name {
+    word-break: break-word;
+  }
+}

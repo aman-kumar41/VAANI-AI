@@ -1,0 +1,28 @@
+# Environment files
+.env
+.env.*
+.env.local
+!.env.example
+
+# Dependencies
+node_modules/
+
+# Build artifacts
+dist/
+dist-ssr/
+*.local
+
+# Logs
+*.log
+logs/
+
+# Database files and backups
+*.sqlite
+*.sqlite-*
+*.sqlite.*
+*.db
+*.db-*
+*.db.*
+*.bak
+*.backup*
+backend/data/
