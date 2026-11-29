@@ -217,15 +217,35 @@ class AiTaskAssistantService {
   }
 
   /**
-   * Call Gemini with structured output parsing
+   * Call Gemini with structured output parsing, reliable 15s timeout, and client cancellation support
    */
-  async parseUserIntentWithGemini({ message, language, userTasksSummary }) {
+  async parseUserIntentWithGemini({ message, language, userTasksSummary, abortSignal }) {
     const apiKey = config.gemini.apiKey;
     if (!apiKey) {
       throw new AiTaskAssistantError('Gemini API key is not configured', 'MISSING_API_KEY', 503);
     }
 
-    const ai = new GoogleGenAI({ apiKey });
+    const REQUEST_TIMEOUT_MS = 15000; // 15 seconds strict upstream timeout
+    const timeoutController = new AbortController();
+    const timeoutId = setTimeout(() => {
+      timeoutController.abort(new Error('UPSTREAM_TIMEOUT'));
+    }, REQUEST_TIMEOUT_MS);
+
+    // Forward premature client cancellation if provided
+    if (abortSignal) {
+      if (abortSignal.aborted) {
+        clearTimeout(timeoutId);
+        throw new AiTaskAssistantError('Request was cancelled by the client', 'CLIENT_CANCELLED', 499);
+      }
+      abortSignal.addEventListener('abort', () => {
+        timeoutController.abort(new Error('CLIENT_DISCONNECTED'));
+      }, { once: true });
+    }
+
+    const ai = new GoogleGenAI({
+      apiKey,
+      httpOptions: { timeout: REQUEST_TIMEOUT_MS }
+    });
     const systemInstruction = buildTaskAssistantPrompt(language, userTasksSummary);
 
     let response;
@@ -236,7 +256,9 @@ class AiTaskAssistantService {
         config: {
           systemInstruction,
           temperature: 0.2, // Low temperature for consistent JSON schema adherence
-          responseMimeType: 'application/json'
+          responseMimeType: 'application/json',
+          abortSignal: timeoutController.signal,
+          httpOptions: { timeout: REQUEST_TIMEOUT_MS }
         }
       });
     } catch (err) {
@@ -244,8 +266,30 @@ class AiTaskAssistantService {
         throw err;
       }
 
+      // Check for client cancellation
+      if (abortSignal && abortSignal.aborted) {
+        throw new AiTaskAssistantError('Request was cancelled by the client', 'CLIENT_CANCELLED', 499);
+      }
+
       const errMsg = (err && err.message) ? err.message : '';
       const errStatus = err && (err.status || err.statusCode);
+
+      // Timeout check (15-second upstream timeout exceeded)
+      const isTimeout =
+        timeoutController.signal.aborted ||
+        err.name === 'AbortError' ||
+        err.code === 'ETIMEDOUT' ||
+        err.code === 20 ||
+        errMsg.toLowerCase().includes('timeout') ||
+        errMsg.toLowerCase().includes('aborted');
+
+      if (isTimeout) {
+        throw new AiTaskAssistantError(
+          'AI task processing timed out after 15 seconds. Please try again with a shorter message or retry in a moment.',
+          'UPSTREAM_TIMEOUT',
+          504
+        );
+      }
 
       // Quota / Rate limit check
       if (
@@ -291,6 +335,8 @@ class AiTaskAssistantService {
         'AI_PROVIDER_ERROR',
         502
       );
+    } finally {
+      clearTimeout(timeoutId);
     }
 
     const rawText = (response && response.text) ? response.text.trim() : '';
@@ -317,7 +363,7 @@ class AiTaskAssistantService {
   /**
    * Process a natural-language task command
    */
-  async processTaskCommand({ userId, message, language = 'en' }) {
+  async processTaskCommand({ userId, message, language = 'en', abortSignal }) {
     if (!userId) {
       throw new AiTaskAssistantError('Authenticated user ID is required', 'UNAUTHORIZED', 401);
     }
@@ -341,7 +387,8 @@ class AiTaskAssistantService {
       aiResult = await this.parseUserIntentWithGemini({
         message: cleanMsg,
         language: targetLang,
-        userTasksSummary: tasksSummary
+        userTasksSummary: tasksSummary,
+        abortSignal
       });
 
       try {

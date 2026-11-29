@@ -7,6 +7,14 @@ const config = require('../config/env');
  * Accepts natural-language command in en | hi | gu, extracts intent, and returns either data or confirmation preview
  */
 const processCommand = async (req, res, next) => {
+  const abortController = new AbortController();
+  const onClose = () => {
+    if (!res.writableEnded) {
+      abortController.abort(new Error('CLIENT_DISCONNECTED'));
+    }
+  };
+  res.on('close', onClose);
+
   try {
     const { message, language = 'en', conversationId } = req.body;
     const userId = req.user.id;
@@ -24,8 +32,13 @@ const processCommand = async (req, res, next) => {
     const result = await AiTaskAssistantService.processTaskCommand({
       userId,
       message,
-      language
+      language,
+      abortSignal: abortController.signal
     });
+
+    if (res.writableEnded) {
+      return;
+    }
 
     // Determine canonical conversation ID:
     // If conversationId is supplied and valid (not a transient conv_ prefix), reuse it;
@@ -65,6 +78,18 @@ const processCommand = async (req, res, next) => {
       }
     });
   } catch (err) {
+    if (res.writableEnded) {
+      return;
+    }
+    if (abortController.signal.aborted || (err && err.code === 'CLIENT_CANCELLED')) {
+      return res.status(499).json({
+        success: false,
+        error: {
+          code: 'CLIENT_CANCELLED',
+          message: 'Client closed the request before completion'
+        }
+      });
+    }
     if (err instanceof AiTaskAssistantError) {
       return res.status(err.statusCode).json({
         success: false,
@@ -75,6 +100,8 @@ const processCommand = async (req, res, next) => {
       });
     }
     next(err);
+  } finally {
+    res.removeListener('close', onClose);
   }
 };
 

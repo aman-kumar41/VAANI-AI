@@ -575,14 +575,32 @@ export async function deleteTask(id) {
   }
 }
 
+let isAiTaskInProgress = false;
+
 /**
- * Process natural-language task command via AI
+ * Process natural-language task command via AI with in-flight duplicate guard and 18s client timeout
  * @param {object} params
  * @param {string} params.message
  * @param {string} params.language
  * @param {string} [params.conversationId]
  */
 export async function processAiTaskCommand({ message, language = 'en', conversationId } = {}) {
+  if (isAiTaskInProgress) {
+    return {
+      success: false,
+      error: {
+        code: 'DUPLICATE_REQUEST',
+        message: 'An AI task request is already in progress. Please wait for it to complete.'
+      }
+    };
+  }
+
+  isAiTaskInProgress = true;
+  const abortController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    abortController.abort(new Error('CLIENT_TIMEOUT'));
+  }, 18000);
+
   try {
     const payload = { message, language };
     if (conversationId) {
@@ -595,16 +613,29 @@ export async function processAiTaskCommand({ message, language = 'en', conversat
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       }),
+      signal: abortController.signal,
       body: JSON.stringify(payload)
     });
 
     const json = await res.json();
     return json;
   } catch (err) {
+    if (abortController.signal.aborted) {
+      return {
+        success: false,
+        error: {
+          code: 'CLIENT_TIMEOUT',
+          message: 'AI task processing took longer than 18 seconds. Please try again with a shorter request.'
+        }
+      };
+    }
     return {
       success: false,
       error: { message: err.message || 'Failed to process AI task command' }
     };
+  } finally {
+    clearTimeout(timeoutId);
+    isAiTaskInProgress = false;
   }
 }
 
