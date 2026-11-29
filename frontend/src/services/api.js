@@ -3,7 +3,8 @@
  * Connects to the Express backend foundation with credentials and user authentication.
  */
 
-const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const rawApiUrl = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_BASE = rawApiUrl.replace(/\/+$/, '');
 
 /**
  * Helper to build auth headers using token from localStorage if available

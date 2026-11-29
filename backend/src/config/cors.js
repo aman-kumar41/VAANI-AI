@@ -1,15 +1,22 @@
 const config = require('./env');
 
 /**
- * CORS configuration restricting access to the trusted frontend origin.
- * Allows localhost:5173 and development preview origins.
+ * CORS configuration restricting access to trusted frontend origins.
+ * Supports comma-separated CORS_ORIGIN for multi-domain production setups,
+ * while preserving local development origins.
  */
-const allowedOrigins = [
-  config.corsOrigin,
+const configuredOrigins = (config.corsOrigin || '')
+  .split(',')
+  .map(origin => origin.trim())
+  .filter(Boolean);
+
+const defaultOrigins = [
   'http://localhost:5173',
   'http://127.0.0.1:5173',
   'http://localhost:5174'
 ];
+
+const allowedOrigins = Array.from(new Set([...configuredOrigins, ...defaultOrigins]));
 
 const corsOptions = {
   origin: (origin, callback) => {
