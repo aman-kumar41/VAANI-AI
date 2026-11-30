@@ -76,6 +76,7 @@ export default function AuthView({ onAuthSuccess }) {
   };
 
   const handleUseDemoAccount = () => {
+    if (!import.meta.env.DEV) return;
     setMode('login');
     setEmail('demo@vaani.ai');
     setPassword('Demo@1234');
@@ -234,19 +235,23 @@ export default function AuthView({ onAuthSuccess }) {
             )}
           </button>
 
-          {/* Quick Demo Login Option */}
-          <div className="auth-demo-divider">
-            <span>OR QUICK START</span>
-          </div>
+          {/* Quick Demo Login Option (Local Development Only - Completely Removed in Production) */}
+          {import.meta.env.DEV && (
+            <>
+              <div className="auth-demo-divider">
+                <span>OR QUICK START</span>
+              </div>
 
-          <button
-            type="button"
-            className="btn-demo-fill"
-            onClick={handleUseDemoAccount}
-          >
-            <ShieldCheck size={15} color="#8B5CF6" />
-            <span>Use Pre-configured Demo Account (demo@vaani.ai)</span>
-          </button>
+              <button
+                type="button"
+                className="btn-demo-fill"
+                onClick={handleUseDemoAccount}
+              >
+                <ShieldCheck size={15} color="#8B5CF6" />
+                <span>Use Pre-configured Demo Account (demo@vaani.ai)</span>
+              </button>
+            </>
+          )}
         </form>
       </motion.div>
     </div>
